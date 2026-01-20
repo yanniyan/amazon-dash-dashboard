@@ -22,6 +22,7 @@ average_order_value = total_revenue / total_orders
 
 #create web app
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+server = app.server
 
 #app layout and design
 app.layout = dbc.Container([
@@ -245,3 +246,4 @@ def update_trends(chart_type, selected_location):
 
 if __name__ == "__main__":
     app.run(debug=True, port=8051)
+
