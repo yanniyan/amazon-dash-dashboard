@@ -18,6 +18,7 @@ total_revenue = df['Total Sales'].sum()
 payment_methods = [{'label': method, 'value': method} for method in df['Payment Method'].unique()]
 location = [{'label': location, 'value': location} for location in df['Customer Location'].unique()]
 category = [{'label': category, 'value': category} for category in df['Category'].unique()]
+average_order_value = total_revenue / total_orders
 
 #create web app
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
@@ -34,13 +35,40 @@ app.layout = dbc.Container([
                 dbc.CardBody([
                     html.Div(f"Total Orders: {total_orders}", className="card-text"),
                     html.Div(f"Total Revenue: {total_revenue}", className="card-text"),
+                    html.Div(f"Average Order Value: {average_order_value:.2f}", className="card-text"),
                 ]),
                 className="shadow-sm p-3"
             ),
             width=6
         )
     ], className="d-flex justify-content-center mb-4"),
-    
+
+#KPI Average order value
+    dbc.Row([
+        dbc.Col([
+            dbc.Card([
+                dbc.CardBody([
+                    html.H4("Average Order Value by Category", className="card-text"),
+                    dcc.Dropdown(
+                            id="aov-category-filter",
+                            options=category,
+                            placeholder="Select a category",
+                            style={"margin-bottom": "10px"}
+                            ),
+                        html.Div(
+                            id="aov-display",
+                            className="text-info text-center p-2",
+                            style={"fontSize": "20px", 
+                                   "border": "1px solid #ddd", 
+                                   "borderRadius": "8px", 
+                                   "paddingTop": "20px",  
+                                   "minHeight": "40px"
+                            }
+                        ) 
+                ])
+            ])
+        ],style={"minHeight": "200px"})
+    ]),
                 
 #Payment method
     dbc.Row([
@@ -57,7 +85,7 @@ app.layout = dbc.Container([
                     dcc.Graph(id="payment_method")
                 ])
             ])
-        ], width=6),
+        ]),
         dbc.Col([
             dbc.Card([
                 dbc.CardBody([
@@ -126,6 +154,24 @@ app.layout = dbc.Container([
 
 
 #Create callbacks
+
+#KPI Average Order Value
+@app.callback(
+    Output("aov-display", "children"),
+    Input("aov-category-filter", "value")
+)
+def update_aov(selected_category):
+    if selected_category:
+        filtered_df = df[df["Category"] == selected_category]
+    else:
+        filtered_df = df
+
+    if len(filtered_df) == 0:
+        return "No data available for selection."
+
+    aov = filtered_df["Total Sales"].sum() / len(filtered_df)
+    return f"Average Order Value: ${aov:.2f}"
+
 #Payment method distribution
 @app.callback(
     Output('payment_method', 'figure'),
@@ -150,7 +196,6 @@ def update_payment_distribution(payment_chosen):
     )
 
     return fig
-
 
 #oder status proportions
 @app.callback(
@@ -199,4 +244,4 @@ def update_trends(chart_type, selected_location):
     return fig
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=8051)
